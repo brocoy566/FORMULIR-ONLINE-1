@@ -1,0 +1,79 @@
+<script>
+/* ====== URL GOOGLE APPS SCRIPT ====== */
+const GAS_URL = "https://script.google.com/macros/s/AKfycbw7ooxi9ty_mEkNqqmcjERsKGY-CKKT1ncSs0l2DMj0FrgfgwQAD2hAI7_GoqbLcGO1/exec";
+
+/* ====== START TIME (ANTI BOT) ====== */
+const startTime = Date.now();
+
+/* ====== SLIDER ====== */
+let i = 0;
+const slides = document.getElementsByClassName("slide");
+function slider(){
+  for(let s of slides) s.style.display="none";
+  i++; if(i>slides.length) i=1;
+  slides[i-1].style.display="block";
+  setTimeout(slider,4000);
+}
+slider();
+
+/* ====== SUBMIT FORM ====== */
+async function submitForm(e){
+  e.preventDefault();
+
+  const fileInput = document.getElementById("file");
+  if (!fileInput.files.length) {
+    alert("Silakan upload KTP / SIM");
+    return;
+  }
+
+  document.getElementById("loading").style.display="flex";
+  document.getElementById("btn").disabled = true;
+
+  const file = fileInput.files[0];
+  const reader = new FileReader();
+
+  reader.onload = async function () {
+    const payload = {
+      nama: document.querySelector('[name=nama]').value.trim(),
+      hp: document.querySelector('[name=hp]').value.trim(),
+      jenis: document.querySelector('[name=jenis]').value,
+      merek: document.querySelector('[name=merek]').value,
+      model: document.querySelector('[name=model]').value,
+      tahun: document.querySelector('[name=tahun]').value,
+      company: document.querySelector('[name=company]').value, // honeypot
+      startTime: startTime,
+      fileBase64: reader.result.split(",")[1],
+      fileName: file.name,
+      fileType: file.type
+    };
+
+    try {
+      const res = await fetch(GAS_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const json = await res.json();
+
+      if (json.status === "ok") {
+        document.getElementById("successBox").style.display = "block";
+        document.querySelector("form").reset();
+      } else {
+        alert(json.message || "Gagal mengirim data");
+      }
+
+    } catch (err) {
+      alert("Koneksi gagal. Coba lagi.");
+      console.error(err);
+    }
+
+    document.getElementById("loading").style.display="none";
+    document.getElementById("btn").disabled=false;
+  };
+
+  reader.readAsDataURL(file);
+}
+</script>
